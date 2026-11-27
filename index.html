@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบสุ่มชื่อ-นามสกุลสุดเท่ (Dark Edition)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        darkBg: '#0b0f17',
+                        cardBg: '#161b26',
+                        cardBorder: '#232b3e',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Kanit & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0f17; }
+        ::-webkit-scrollbar-thumb { background: #232b3e; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-100 h-screen overflow-hidden flex flex-col justify-center selection:bg-purple-500 selection:text-white">
+
+<div id="root" class="h-full w-full flex flex-col"></div>
+
+<!-- React Libraries -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- 200 MALE FIRST NAMES ---
+    const MALE_NAMES = [
+      "อรุณ", "เมธา", "วายุ", "อธิป", "อมรินทร์", "รวิน", "ภัทร", "กานต์", "ปราชญ์", "เทวัญ",
+      "อานนท์", "คณิน", "จักริน", "ชวิน", "ณัฐ", "ดนัย", "ธนินท์", "นพคุณ", "บดินทร์", "ปกรณ์",
+      "พงศ์", "ภูริ", "มงคล", "รุ่งโรจน์", "วรุตม์", "ศุภชัย", "สิริชัย", "สุภัทร", "อภิวัฒน์", "เอกชัย",
+      "กฤต", "กรวิชญ์", "กษิดิ์เดช", "คณาศักดิ์", "จิรภัทร", "ชยพล", "ชานนท์", "ฐิติพงศ์", "ณรงค์", "ณัฐดนัย",
+      "ทศพล", "ธนกร", "ธนพล", "ธนากร", "ธีรภัทร", "นฤเบศร์", "นิพัทธ์", "ปรเมศวร์", "ปริญญา", "ปวริศ",
+      "พรรษิษฐ์", "พิชญะ", "พิพัฒน์", "ภานุพงศ์", "ภูมินทร์", "เมธัส", "ยศกร", "รัชชานนท์", "วรภพ", "วศิน",
+      "ศุภกร", "ศุภณัฐ", "สรวิชญ์", "สหรัฐ", "สิรภพ", "อธิบดี", "อรรถพล", "อัครพล", "อิทธิพล", "กิตติศักดิ์",
+      "เขมชาติ", "ชินกฤต", "ณัฐวัตร", "ดนพัทธ์", "ติณณภพ", "ถิรคุณ", "ทัตเทพ", "ธนบดี", "นภนต์", "นพกร",
+      "ปัญญาวุฒิ", "พงศกร", "พีรพงศ์", "ภัทรพล", "ภูตะวัน", "มุนินทร์", "ยศพล", "รณกร", "วรโชติ", "ศิรวิชญ์",
+      "สรศิษฏ์", "สุรเชษฐ์", "อดิศร", "อนุชา", "อัศวนินท์", "กานต์ธีรา", "ชัยรัตน์", "ณัฐพงษ์", "ธเนศ", "พงศธร",
+      "กวิน", "กิตตินันท์", "กุลเดช", "ขจรศักดิ์", "จิรายุ", "จักรพรรดิ", "ฉัตรชัย", "ชลธี", "ชัยอนันต์", "ชาญวิทย์",
+      "ญาณวุฒิ", "ฐิตินันท์", "ณฐพล", "ณพวัฒน์", "ณัฐกร", "ณัฐวุฒิ", "ดนุนัย", "เดชฤทธิ์", "ทัศนัย", "ธนบูลย์",
+      "ธนวัฒน์", "ธนาธิป", "ธเนศพล", "ธรรมนูญ", "ธาริต", "ธีรเดช", "นพดล", "นรินทร์", "นันท์มนัส", "นิธิศ",
+      "บัญชา", "บุญส่ง", "ปณิธาน", "ประวิทย์", "ปรินทร์", "ปวรปรัชญ์", "ปัณณธร", "พัทธดนย์", "พิชญุตม์", "พีระพล",
+      "พุฒิพงศ์", "ภานุวัฒน์", "ภวินท์", "ภัทรดนัย", "ภานุเดช", "ภูสิษฐ์", "มหันต์", "เมธสิทธิ์", "ยศวริศ", "รชต",
+      "รณภพ", "รตนพงษ์", "วรเมธ", "วรวิทย์", "วรัชญ์", "วงศกร", "วชิรวิชญ์", "ศักดิ์สิทธิ์", "ศุภวิชญ์", "ศุภกิตติ์",
+      "เศรษฐพงศ์", "สมบูรณ์", "สรวิศ", "สุรศักดิ์", "สุริยา", "หัตถชัย", "อภิสิทธิ์", "อมรเทพ", "อรรถสิทธิ์", "อลงกรณ์",
+      "อัครเดช", "อัษฎางค์", "อาชวิน", "อิทธิเดช", "อิสรพงศ์", "ก้องภพ", "เกียรติศักดิ์", "จีรศักดิ์", "ชัยยศ", "ชินวุฒิ",
+      "ฐากูร", "ณภัทร", "ณฐกร", "ดนัยภัทร", "ทรงพล", "ธนรัตน์", "ธีระพงษ์", "นพรัตน์", "ปรินทร์ธร", "พงศ์เพชร",
+      "พลากร", "พิชัย", "ภากร", "ภานุมาศ", "ภูวดล", "รัชพล", "วรเสฏฐ์", "ศรุติ", "สุจินต์", "อดิเทพ"
+    ];
+
+    // --- 200 FEMALE FIRST NAMES ---
+    const FEMALE_NAMES = [
+      "วิภา", "นภา", "ธารา", "จันทรา", "ดาริน", "อัญชลี", "สิริ", "ปราณี", "พิมล", "กัญญา",
+      "กานดา", "จารุ", "ชลิตา", "ณัฐชา", "ดวงพร", "ธิดา", "นฤมล", "บุษบา", "ปภาดา", "พรพิมล",
+      "พัชรี", "มณีรัตน์", "รุ่งนภา", "วรัญญา", "ศศิธร", "สุภาภรณ์", "อารยา", "อุษา", "ปาริฉัตร", "ลลิตา",
+      "กานต์ธิดา", "ขวัญข้าว", "ชนิกานต์", "ณิชา", "ณิชานันท์", "ธนัชชา", "ธันย์สิตา", "นภัสสร", "นริศรา", "ปัณฑิตา",
+      "พิชชา", "พิมพ์มาดา", "ภัทรวดี", "มลทิรา", "รินลณี", "วนิดา", "ศุภิสรา", "สโรชา", "สุชาวดี", "อรนิชา",
+      "อภิชญา", "อารียา", "อินทิรา", "กนกวรรณ", "จิราพร", "ชลธิชา", "ณัฐธิดา", "ทิพวรรณ", "ธิดารัตน์", "นภัสวรรณ",
+      "ปรียาภัทร", "พรรณิการ์", "พัชราภา", "ภัททิยา", "มินตรา", "รัตนพร", "วรรณิสา", "ศิริพร", "สุพรรษา", "อัญชิสา",
+      "กุลธิดา", "จุฑามาศ", "ชญานิษฐ์", "ณิชากานต์", "ธัญชนก", "นพรรณพ", "ปิยะธิดา", "พรชิตา", "ภัทรพร", "มยุรี",
+      "รชนีกร", "วรางคณา", "ศศิวิมล", "สุจิตรา", "อารีรัตน์", "เขมจิรา", "ชนม์นิภา", "ณัฐรินทร์", "ธัญรัตน์", "ปานชีวา",
+      "พิชญ์สินี", "ภัทรสุดา", "รวิสรา", "ศิริรัตน์", "สุธิดา", "อทิตยา", "อมลรดา", "อิงฟ้า", "เอริกา", "ไอรดา",
+      "กนกพร", "กมลชนก", "กัญญารัตน์", "ขวัญจิรา", "จินตนา", "จิรพรรณ", "ชนิสรา", "ชญานิน", "ญาดา", "ฐิติมา",
+      "ณัฐณิชา", "ณัฐนรี", "ณิชารีย์", "ดารารัตน์", "ดวงกมล", "ธนพร", "ธนิดา", "ธันย์ชนก", "นลินี", "นภัสกร",
+      "นัทธมน", "นิชาภัทร", "นิสาชล", "บุศรินทร์", "ปวริศา", "ปานไพลิน", "ปิยดา", "ปุณยนุช", "พรนับพัน", "พรไพลิน",
+      "พิมพ์พิชชา", "เพ็ญนภา", "ภัทราพร", "ภิรญา", "ภิญญาดา", "มณีกานต์", "มัลลิกา", "เมธาวี", "ยาสุมินทร์", "รสสุคนธ์",
+      "รัตนดาว", "รัชดาพร", "ลลิตภัทร", "วรินทร", "วาสนา", "วิภาวรรณ", "ศศิชา", "ศุภนิดา", "ศิรินทร์", "สโรชินี",
+      "สินีนาถ", "สุชาดา", "สุพรรณิการ์", "สุวรรณี", "อัญชนีย์", "อภิรดี", "อัมพิกา", "อัจฉรา", "อิสริยา", "กุลนิตย์",
+      "เขมวิกา", "จิตราภรณ์", "ชลธิรา", "ญาณิศา", "ฐิตารีย์", "ณัฐชยา", "ธนัชพร", "ธารารัตน์", "นพรัตน์", "ปทิตตา",
+      "ปัณฑ์สิรี", "ปานดวงใจ", "ปิยพร", "พรทิพย์", "พิมพ์ลภัส", "ภัทรมน", "ภาวิณี", "มณฑิตา", "รมิดา", "วรรณิดา",
+      "วาริรินทร์", "วิชชุดา", "ศิริกานต์", "ศิริลักษณ์", "สุพรรนิดา", "สุภัสสรา", "อมลวรรณ", "อรนภา", "อรอนงค์", "อัญมณี",
+      "อัจฉราวดี", "อัมพวา", "อิศราภรณ์", "เอมมิกา", "ไอรินทร์", "กชกร", "ขวัญรัตน์", "จิราภรณ์", "ณิชนันทน์", "ธัญญาภรณ์"
+    ];
+
+    // --- 4 SURNAME PREFIXES ---
+    const SURNAME_PREFIXES = [
+      { word: "ศรี", syllables: 1 },
+      { word: "จิตร", syllables: 1 },
+      { word: "นิล", syllables: 1 },
+      { word: "แก้ว", syllables: 1 }
+    ];
+
+    // --- SURNAME COMPONENTS ---
+    const SURNAME_COMPONENTS = [
+      { word: "สุข", syllables: 1 }, { word: "แสง", syllables: 1 }, { word: "ทอง", syllables: 1 }, { word: "ดี", syllables: 1 }, { word: "ชัย", syllables: 1 },
+      { word: "พร", syllables: 1 }, { word: "บุญ", syllables: 1 }, { word: "มงคล", syllables: 2 }, { word: "เลิศ", syllables: 1 }, { word: "งาม", syllables: 1 },
+      { word: "ฤทธิ์", syllables: 1 }, { word: "เดช", syllables: 1 }, { word: "ยศ", syllables: 1 }, { word: "ศักดิ์", syllables: 1 }, { word: "เกียรติ", syllables: 2 },
+      { word: "ภักดี", syllables: 2 }, { word: "อุดม", syllables: 2 }, { word: "วัฒน์", syllables: 2 }, { word: "พงษ์", syllables: 1 }, { word: "พัฒน์", syllables: 1 },
+      { word: "สิน", syllables: 1 }, { word: "ทรัพย์", syllables: 1 }, { word: "ทิพย์", syllables: 1 }, { word: "รัตน์", syllables: 1 }, { word: "มา", syllables: 1 },
+      { word: "อินทร์", syllables: 1 }, { word: "จันทร์", syllables: 1 }, { word: "สุวรรณ", syllables: 2 }, { word: "วิวัฒน์", syllables: 2 }, { word: "อมร", syllables: 2 },
+      { word: "ไพศาล", syllables: 2 }, { word: "อนันต์", syllables: 2 }, { word: "ประเสริฐ", syllables: 2 }, { word: "มณี", syllables: 1 }, { word: "พิทักษ์", syllables: 2 },
+      { word: "เรือง", syllables: 1 }, { word: "เจริญ", syllables: 2 }, { word: "วงษ์", syllables: 1 }, { word: "ธนา", syllables: 2 }, { word: "พิพัฒน์", syllables: 2 },
+      { word: "สิริ", syllables: 2 }, { word: "สุทธิ", syllables: 2 }, { word: "ปรีชา", syllables: 2 }, { word: "วร", syllables: 1 }, { word: "โชค", syllables: 1 },
+      { word: "ลาภ", syllables: 1 }, { word: "มิตร", syllables: 1 }, { word: "ไมตรี", syllables: 2 }, { word: "วิมล", syllables: 2 }, { word: "พิสุทธิ์", syllables: 2 },
+      { word: "เพชร", syllables: 1 }, { word: "พล", syllables: 1 }, { word: "เดชะ", syllables: 2 }, { word: "ยุทธ", syllables: 1 }, { word: "กุล", syllables: 1 },
+      { word: "วงศ์", syllables: 1 }, { word: "พานิช", syllables: 2 }, { word: "รุ่ง", syllables: 1 }, { word: "อรุณ", syllables: 2 }, { word: "รักษ์", syllables: 1 }
+    ];
+
+    const App = () => {
+      const [gender, setGender] = useState('all'); // 'male', 'female', 'all'
+      const [firstName, setFirstName] = useState('');
+      const [surname, setSurname] = useState('');
+      
+      const [copiedHistory, setCopiedHistory] = useState([]);
+      const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+      const [toastMessage, setToastMessage] = useState('');
+
+      const generateFirstName = (genderMode = gender) => {
+        let nameList = [];
+        if (genderMode === 'male') {
+          nameList = MALE_NAMES;
+        } else if (genderMode === 'female') {
+          nameList = FEMALE_NAMES;
+        } else {
+          nameList = Math.random() < 0.5 ? MALE_NAMES : FEMALE_NAMES;
+        }
+        return nameList[Math.floor(Math.random() * nameList.length)];
+      };
+
+      const generateSurname = () => {
+        const prefixObj = SURNAME_PREFIXES[Math.floor(Math.random() * SURNAME_PREFIXES.length)];
+        let res = prefixObj.word;
+        let currentSyllables = prefixObj.syllables;
+
+        const useTwo = Math.random() < 0.7;
+
+        if (useTwo) {
+          let c1 = SURNAME_COMPONENTS[Math.floor(Math.random() * SURNAME_COMPONENTS.length)];
+          let c2 = SURNAME_COMPONENTS[Math.floor(Math.random() * SURNAME_COMPONENTS.length)];
+          while (c1 === c2) {
+            c2 = SURNAME_COMPONENTS[Math.floor(Math.random() * SURNAME_COMPONENTS.length)];
+          }
+          if (currentSyllables + c1.syllables + c2.syllables <= 4) {
+            res += c1.word + c2.word;
+          } else if (currentSyllables + c1.syllables <= 4) {
+            res += c1.word;
+          } else {
+            res += c2.word;
+          }
+        } else {
+          let c1 = SURNAME_COMPONENTS[Math.floor(Math.random() * SURNAME_COMPONENTS.length)];
+          res += c1.word;
+        }
+        return res;
+      };
+
+      const handleRandomFirstName = (g = gender) => {
+        setFirstName(generateFirstName(g));
+      };
+
+      const handleRandomSurname = () => {
+        setSurname(generateSurname());
+      };
+
+      const handleRandomBoth = (g = gender) => {
+        setFirstName(generateFirstName(g));
+        setSurname(generateSurname());
+      };
+
+      useEffect(() => {
+        handleRandomBoth('all');
+      }, []);
+
+      const copyToClipboard = (text, label) => {
+        if (!text) return;
+        try {
+          const el = document.createElement('textarea');
+          el.value = text;
+          document.body.appendChild(el);
+          el.select();
+          document.execCommand('copy');
+          document.body.removeChild(el);
+
+          const newEntry = {
+            id: Date.now() + Math.random(),
+            label: label,
+            value: text,
+            time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          };
+
+          setCopiedHistory(prev => [newEntry, ...prev]);
+          showToast(`คัดลอก "${text}" เรียบร้อยแล้ว!`);
+        } catch (err) {
+          showToast(`ไม่สามารถคัดลอกได้`);
+        }
+      };
+
+      const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => setToastMessage(''), 3000);
+      };
+
+      const isNameInHistory = (val) => {
+        if (!val) return false;
+        return copiedHistory.some(item => item.value.trim() === val.trim() || item.value.includes(val.trim()));
+      };
+
+      const isFirstNameDuplicate = isNameInHistory(firstName);
+      const isSurnameDuplicate = isNameInHistory(surname);
+      const fullName = `${firstName} ${surname}`.trim();
+      const isFullNameDuplicate = isNameInHistory(fullName);
+
+      return (
+        <div className="max-w-4xl mx-auto w-full h-full max-h-screen p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden">
+          
+          {/* Top Toast Notification */}
+          {toastMessage && (
+            <div className="fixed top-3 right-3 z-50 bg-blue-600 text-white px-4 py-2 rounded-xl shadow-2xl flex items-center gap-2 border border-blue-400 animate-bounce text-xs sm:text-sm">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
+              <span className="font-medium">{toastMessage}</span>
+            </div>
+          )}
+
+          {/* Header */}
+          <header className="text-center space-y-0.5 shrink-0">
+            <div className="inline-flex items-center gap-1.5 bg-purple-500/10 border border-purple-500/20 px-3 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold text-purple-400 uppercase tracking-widest">
+              <span>⚡ Generator Dark Mode</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
+              ระบบสุ่มชื่อ - นามสกุล
+            </h1>
+            <p className="text-slate-400 text-[11px] sm:text-xs">
+              สุ่มชื่อมงคล นามสกุลไพเราะ คัดลอกง่าย เช็กประวัติการใช้งานได้ทันที
+            </p>
+          </header>
+
+          {/* Gender Selection Tabs */}
+          <div className="bg-cardBg border border-cardBorder p-1 rounded-xl flex items-center justify-between max-w-md mx-auto w-full shadow-inner shrink-0">
+            <button
+              onClick={() => { setGender('male'); handleRandomFirstName('male'); }}
+              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                gender === 'male'
+                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <span>👨</span> เพศชาย
+            </button>
+            <button
+              onClick={() => { setGender('female'); handleRandomFirstName('female'); }}
+              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                gender === 'female'
+                  ? 'bg-pink-600 text-white shadow-md shadow-pink-600/30'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <span>👩</span> เพศหญิง
+            </button>
+            <button
+              onClick={() => setGender('all')}
+              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 ${
+                gender === 'all'
+                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+              }`}
+            >
+              <span>🎲</span> สุ่มเพศ
+            </button>
+          </div>
+
+          {/* Main Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 flex-1 min-h-0">
+            
+            {/* First Name Card */}
+            <div className="bg-cardBg border border-cardBorder rounded-2xl p-3 sm:p-4 flex flex-col justify-between shadow-xl relative overflow-hidden group hover:border-blue-500/50 transition-all duration-300">
+              <div className="flex justify-between items-center">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                  ชื่อหน้า
+                </span>
+                {isFirstNameDuplicate && (
+                  <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium animate-pulse flex items-center gap-1">
+                    ⚠️ เคยคัดลอกชื่อนี้แล้ว
+                  </span>
+                )}
+              </div>
+
+              <div className="my-auto text-center py-2">
+                <p className="text-3xl sm:text-4xl font-black text-white tracking-wide drop-shadow-sm min-h-[44px] flex items-center justify-center">
+                  {firstName || "..."}
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  onClick={() => handleRandomFirstName(gender)}
+                  className="flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-semibold py-2 px-3 rounded-xl border border-slate-700/60 transition-all text-xs flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                  สุ่มชื่อใหม่
+                </button>
+                <button
+                  onClick={() => copyToClipboard(firstName, 'ชื่อ')}
+                  className="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-semibold py-2 px-3 rounded-xl shadow-md shadow-blue-600/25 transition-all text-xs flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                  คัดลอกชื่อ
+                </button>
+              </div>
+            </div>
+
+            {/* Surname Card */}
+            <div className="bg-cardBg border border-cardBorder rounded-2xl p-3 sm:p-4 flex flex-col justify-between shadow-xl relative overflow-hidden group hover:border-purple-500/50 transition-all duration-300">
+              <div className="flex justify-between items-center">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+                  นามสกุล (ศรี/จิตร/นิล/แก้ว)
+                </span>
+                {isSurnameDuplicate && (
+                  <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium animate-pulse flex items-center gap-1">
+                    ⚠️ เคยคัดลอกนามสกุลนี้แล้ว
+                  </span>
+                )}
+              </div>
+
+              <div className="my-auto text-center py-2">
+                <p className="text-3xl sm:text-4xl font-black text-white tracking-wide drop-shadow-sm min-h-[44px] flex items-center justify-center">
+                  {surname || "..."}
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  onClick={handleRandomSurname}
+                  className="flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-semibold py-2 px-3 rounded-xl border border-slate-700/60 transition-all text-xs flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                  สุ่มนามสกุลใหม่
+                </button>
+                <button
+                  onClick={() => copyToClipboard(surname, 'นามสกุล')}
+                  className="bg-purple-600 hover:bg-purple-500 active:scale-95 text-white font-semibold py-2 px-3 rounded-xl shadow-md shadow-purple-600/25 transition-all text-xs flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                  คัดลอกนามสกุล
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Full Combination Action Box */}
+          <div className="bg-cardBg border border-cardBorder rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+            <div className="flex flex-col text-center sm:text-left">
+              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                ชื่อ-นามสกุล รวมกัน
+              </span>
+              <div className="flex items-center justify-center sm:justify-start gap-2">
+                <span className="text-xl sm:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-300 to-pink-400">
+                  {fullName}
+                </span>
+                {isFullNameDuplicate && (
+                  <span className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] px-2 py-0.5 rounded-full font-medium">
+                    ⚠️ ซ้ำในประวัติ
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                onClick={() => handleRandomBoth(gender)}
+                className="flex-1 sm:flex-initial bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl border border-slate-600/50 shadow-md transition-all text-xs flex items-center justify-center gap-1.5"
+              >
+                <span>🎲</span> สุ่มใหม่ทั้งคู่
+              </button>
+              <button
+                onClick={() => copyToClipboard(fullName, 'ชื่อ-นามสกุลเต็ม')}
+                className="flex-1 sm:flex-initial bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 hover:opacity-90 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl shadow-md shadow-purple-500/20 transition-all text-xs flex items-center justify-center gap-1.5"
+              >
+                <span>📋</span> คัดลอกรวม
+              </button>
+            </div>
+          </div>
+
+          {/* Collapsible History Drawer at Bottom */}
+          <div className="bg-cardBg border border-cardBorder rounded-2xl overflow-hidden transition-all duration-300 shrink-0">
+            <button
+              onClick={() => setIsHistoryOpen(!isHistoryOpen)}
+              className="w-full p-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 font-bold text-xs">
+                  📜
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-200 text-xs sm:text-sm">
+                    ประวัติรายการที่เคยคัดลอก
+                  </h3>
+                  <p className="text-[10px] sm:text-xs text-slate-400">
+                    บันทึกเฉพาะรายการที่คุณกด "คัดลอก" ({copiedHistory.length} รายการ)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {copiedHistory.length > 0 && (
+                  <span className="bg-purple-500/20 text-purple-300 text-[10px] px-2 py-0.5 rounded-full font-medium border border-purple-500/30">
+                    {copiedHistory.length}
+                  </span>
+                )}
+                <svg
+                  className={`w-4 h-4 text-slate-400 transform transition-transform duration-300 ${
+                    isHistoryOpen ? 'rotate-180' : ''
+                  }`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+              </div>
+            </button>
+
+            {/* Expanded History Drawer Content */}
+            {isHistoryOpen && (
+              <div className="p-3 border-t border-cardBorder bg-slate-900/40 space-y-2">
+                {copiedHistory.length === 0 ? (
+                  <div className="text-center py-3 text-slate-500 text-xs">
+                    ยังไม่มีรายการที่คัดลอกในขณะนี้
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase">รายการล่าสุด</span>
+                      <button
+                        onClick={() => setCopiedHistory([])}
+                        className="text-[10px] text-red-400 hover:text-red-300 hover:underline transition-all"
+                      >
+                        ล้างประวัติทั้งหมด
+                      </button>
+                    </div>
+
+                    <div className="max-h-24 sm:max-h-32 overflow-y-auto space-y-1.5 pr-1">
+                      {copiedHistory.map((item) => (
+                        <div
+                          key={item.id}
+                          className="bg-cardBg border border-cardBorder/80 p-2 rounded-xl flex items-center justify-between hover:border-slate-600 transition-all group"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[10px] font-medium text-slate-400 bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded shrink-0">
+                              {item.label}
+                            </span>
+                            <span className="font-semibold text-slate-200 text-xs truncate">
+                              {item.value}
+                            </span>
+                          </div>
+                          
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] text-slate-500 hidden sm:inline">
+                              {item.time}
+                            </span>
+                            <button
+                              onClick={() => copyToClipboard(item.value, item.label)}
+                              className="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white px-2 py-1 rounded-lg border border-slate-700 text-[10px] transition-all flex items-center gap-1"
+                              title="คัดลอกอีกครั้ง"
+                            >
+                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                              <span>คัดลอก</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Footer Credit */}
+          <footer className="text-center text-[10px] sm:text-xs text-slate-500 py-0.5 shrink-0">
+            Designed & Developed for <span className="text-slate-400 font-semibold">TheMuiz</span> • Dark Mode Edition
+          </footer>
+
+        </div>
+      );
+    };
+
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+</script>
+</body>
+</html>
