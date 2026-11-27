@@ -33,7 +33,7 @@
         ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
     </style>
 </head>
-<body class="bg-darkBg text-slate-100 h-screen overflow-hidden flex flex-col justify-center selection:bg-purple-500 selection:text-white">
+<body class="bg-darkBg text-slate-100 h-[100dvh] overflow-hidden flex flex-col justify-center selection:bg-purple-500 selection:text-white">
 
 <div id="root" class="h-full w-full flex flex-col"></div>
 
@@ -222,7 +222,7 @@
       const isFullNameDuplicate = isNameInHistory(fullName);
 
       return (
-        <div className="max-w-4xl mx-auto w-full h-full max-h-screen p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden">
+        <div className="max-w-4xl mx-auto w-full h-full max-h-[100dvh] p-3 sm:p-4 flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden">
           
           {/* Top Toast Notification */}
           {toastMessage && (
