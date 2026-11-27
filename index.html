@@ -182,16 +182,39 @@
         handleRandomBoth('all');
       }, []);
 
-      const copyToClipboard = (text, label) => {
+      const copyToClipboard = async (text, label) => {
         if (!text) return;
-        try {
-          const el = document.createElement('textarea');
-          el.value = text;
-          document.body.appendChild(el);
-          el.select();
-          document.execCommand('copy');
-          document.body.removeChild(el);
+        
+        let success = false;
 
+        // ลองใช้ Modern Clipboard API ก่อน
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            success = true;
+          } catch (err) {
+            success = false;
+          }
+        }
+
+        // ถ้า Modern API ไม่ผ่าน ให้ใช้ Fallback แบบปลอดภัย
+        if (!success) {
+          try {
+            const el = document.createElement('textarea');
+            el.value = text;
+            el.setAttribute('readonly', '');
+            el.style.position = 'absolute';
+            el.style.left = '-9999px';
+            document.body.appendChild(el);
+            el.select();
+            success = document.execCommand('copy');
+            document.body.removeChild(el);
+          } catch (err) {
+            success = false;
+          }
+        }
+
+        if (success) {
           const newEntry = {
             id: Date.now() + Math.random(),
             label: label,
@@ -201,7 +224,7 @@
 
           setCopiedHistory(prev => [newEntry, ...prev]);
           showToast(`คัดลอก "${text}" เรียบร้อยแล้ว!`);
-        } catch (err) {
+        } else {
           showToast(`ไม่สามารถคัดลอกได้`);
         }
       };
